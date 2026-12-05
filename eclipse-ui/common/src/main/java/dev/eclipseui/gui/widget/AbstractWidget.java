@@ -2,10 +2,10 @@ package dev.eclipseui.gui.widget;
 
 import dev.eclipseui.api.ThemeData;
 import dev.eclipseui.util.Dim2i;
+import dev.eclipseui.util.NarratableEntryCompat;
 import dev.eclipseui.util.RenderableCompat;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -17,7 +17,7 @@ import java.lang.reflect.Method;
  * Base widget class for EclipseUI, inspired by Sodium's widget architecture.
  * Uses Dim2i for positioning instead of separate x/y/width/height fields.
  */
-public abstract class AbstractWidget implements RenderableCompat, GuiEventListener, NarratableEntry {
+public abstract class AbstractWidget implements RenderableCompat, GuiEventListener, NarratableEntryCompat {
 
     private static final Method KEY_EVENT_SECONDARY_CODE_ACCESSOR =
             KeyEvent.class.getRecordComponents()[1].getAccessor();
@@ -170,14 +170,6 @@ public abstract class AbstractWidget implements RenderableCompat, GuiEventListen
     @Override
     public boolean isFocused() {
         return this.focused;
-    }
-    
-    @Override
-    public NarrationPriority narrationPriority() {
-        if (this.focused) {
-            return NarrationPriority.FOCUSED;
-        }
-        return this.hovered ? NarrationPriority.HOVERED : NarrationPriority.NONE;
     }
     
     @Override
