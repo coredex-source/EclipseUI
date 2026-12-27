@@ -39,6 +39,7 @@ public class ToggleWidget extends OptionWidget {
         this.getter = getter;
         this.setter = setter;
         this.animationProgress = getter.get() ? 1f : 0f;
+        trackValue(getter.get(), getter, this::setValue);
         return this;
     }
     
@@ -76,12 +77,8 @@ public class ToggleWidget extends OptionWidget {
             boolean oldValue = getValue();
             this.setter.accept(value);
             
-            if (oldValue != value) {
-                this.modified = true;
-                
-                if (this.onChange != null) {
-                    this.onChange.accept(value);
-                }
+            if (oldValue != value && this.onChange != null) {
+                this.onChange.accept(value);
             }
         }
     }
@@ -182,7 +179,7 @@ public class ToggleWidget extends OptionWidget {
     protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.focused && this.enabled) {
             // Space or Enter to toggle
-            if (keyCode == 32 || keyCode == 257) {
+            if (keyCode == InputConstants.KEY_SPACE || keyCode == InputConstants.KEY_RETURN) {
                 toggle();
                 return true;
             }
@@ -193,7 +190,6 @@ public class ToggleWidget extends OptionWidget {
     @Override
     public void resetToDefault() {
         setValue(this.defaultValue);
-        this.modified = false;
     }
     
     @Override

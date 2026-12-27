@@ -1,6 +1,11 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "$fabric_loom_version"
+    id 'net.fabricmc.fabric-loom'
 }
+
+def game = property('game').toString()
+def minecraftVersion = eclipseUi.getProperty('deps.minecraft')
+def fabricLoaderVersion = eclipseUi.getProperty('deps.fabric_loader')
+def eclipseUiJar = file("../../versions/${game}-fabric/build/libs/${eclipseUi.getProperty('mod_name')}-fabric-${eclipseUi.getProperty('mod_version')}-fabric-${minecraftVersion}.jar")
 
 repositories {
     mavenCentral()
@@ -10,22 +15,20 @@ repositories {
     maven {
         url = 'https://maven.terraformersmc.com/'
     }
-    maven {
-        url = 'https://api.modrinth.com/maven'
-    }
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${property('minecraft_version')}"
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
 
-    implementation "net.fabricmc:fabric-loader:${property('fabric_loader_version')}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${property('fabric_api_version')}"
+    implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${eclipseUi.getProperty('deps.fabric_api')}"
 
     // ModMenu integration
-    implementation 'com.terraformersmc:modmenu:18.0.0-alpha.5'
+    implementation "com.terraformersmc:modmenu:${eclipseUi.getProperty('deps.modmenu')}"
 
-    // EclipseUI from Modrinth Maven
-    implementation "maven.modrinth:eclipseui:${property('eclipseUiVersion')}"
+    implementation files(eclipseUiJar) {
+        builtBy gradle.includedBuild('EclipseUI').task(":${game}-fabric:jar")
+    }
 }
 
 loom {
@@ -40,8 +43,6 @@ loom {
 
 tasks.named('processResources') {
     def modVersion = project.property('mod_version').toString()
-    def minecraftVersion = project.property('minecraft_version').toString()
-    def fabricLoaderVersion = project.property('fabric_loader_version').toString()
 
     inputs.property 'version', modVersion
     inputs.property 'minecraft_version', minecraftVersion
@@ -57,5 +58,5 @@ tasks.named('processResources') {
 }
 
 base {
-    archivesName = 'EclipseUI-TestMod-fabric'
+    archivesName = "EclipseUI-TestMod-fabric-${minecraftVersion}"
 }

@@ -3,6 +3,7 @@ plugins {
     id 'net.neoforged.moddev' apply false
     id 'dev.isxander.modstitch.base'
     id 'maven-publish'
+    id 'me.modmuss50.mod-publish-plugin'
 }
 
 def rootDir = rootProject.layout.projectDirectory
@@ -30,6 +31,8 @@ ext.platformName = property('modstitch.platform').toString()
 ext.activeLoader = platformName.startsWith('fabric-loom') ? 'fabric' : platformName == 'moddevgradle' ? 'neoforge' : platformName
 ext.activeVersionString = "${buildConfig.modVersion}+mc${buildConfig.minecraftVersion}-${activeLoader}"
 ext.binDir = rootDir.dir('bin')
+// NeoForge shows a warning on startup when a mod uses the old name
+ext.neoForgeIconProperty = stonecutter.eval(stonecutter.current.version, '>=26.3') ? 'iconFile' : 'logoFile'
 
 def cfg = buildConfig
 
@@ -67,6 +70,7 @@ modstitch {
         replacementProperties.put('supported_minecraft_versions', cfg.supportedMinecraftVersions)
         replacementProperties.put('minecraft_version_range', cfg.minecraftVersionRange)
         replacementProperties.put('java_version', cfg.javaVersion.toString())
+        replacementProperties.put('neoforge_icon_property', neoForgeIconProperty)
         replacementProperties.put('neoforge_version', cfg.neoForgeVersion ?: '')
         replacementProperties.put('neoforge_version_range', cfg.neoForgeVersionRange ?: (cfg.neoForgeVersion ? "[${cfg.neoForgeVersion},)" : ''))
     }
@@ -79,6 +83,35 @@ modstitch {
         if (cfg.neoForgeVersion != null) {
             neoForgeVersion.set(cfg.neoForgeVersion)
         }
+
+        configureNeoForge {
+            runs {
+                client {
+                    client()
+                }
+            }
+        }
+    }
+}
+
+// Source of EclipseUI.VERSION
+def generateVersion = tasks.register('generateVersion') {
+    def modVersion = cfg.modVersion
+    def outputDir = layout.buildDirectory.dir('generated/sources/version')
+    inputs.property 'mod_version', modVersion
+    outputs.dir outputDir
+
+    doLast {
+        def file = outputDir.get().file('dev/eclipseui/BuildVersion.java').asFile
+        file.parentFile.mkdirs()
+        file.text = """\
+            package dev.eclipseui;
+
+            /** Generated from mod_version in gradle.properties. */
+            final class BuildVersion {
+                static final String VERSION = "${modVersion}";
+            }
+            """.stripIndent()
     }
 }
 
@@ -87,6 +120,7 @@ sourceSets {
         java.setSrcDirs([])
         resources.setSrcDirs([])
 
+        java.srcDir generateVersion
         java.srcDir rootDir.dir('eclipse-core/common/src/main/java')
         java.srcDir rootDir.dir('eclipse-platform/common/src/main/java')
         java.srcDir rootDir.dir('eclipse-ui/common/src/main/java')
@@ -132,6 +166,7 @@ tasks.named('processResources') {
     inputs.property 'mod_license', cfg.modLicense
     inputs.property 'mod_name', cfg.modName
     inputs.property 'mod_version', activeVersionString
+    inputs.property 'neoforge_icon_property', neoForgeIconProperty
     inputs.property 'neoforge_version', cfg.neoForgeVersion ?: ''
     inputs.property 'neoforge_version_range', cfg.neoForgeVersionRange ?: (cfg.neoForgeVersion ? "[${cfg.neoForgeVersion},)" : '')
     inputs.property 'supported_minecraft_versions', cfg.supportedMinecraftVersions
@@ -148,6 +183,7 @@ tasks.named('processResources') {
                 mod_license: cfg.modLicense,
                 mod_name: cfg.modName,
                 mod_version: activeVersionString,
+                neoforge_icon_property: neoForgeIconProperty,
                 neoforge_version: cfg.neoForgeVersion ?: '',
                 neoforge_version_range: cfg.neoForgeVersionRange ?: (cfg.neoForgeVersion ? "[${cfg.neoForgeVersion},)" : ''),
                 supported_minecraft_versions: cfg.supportedMinecraftVersions,
@@ -209,6 +245,39 @@ publishing {
                 description = "${cfg.modDescription} (${activeLoader})"
                 url = 'https://github.com/coredex-source/EclipseUI'
             }
+        }
+    }
+}
+
+// Used by .github/workflows/publish.yml. Only uploads when DRY_RUN is set to false.
+publishMods {
+    def minecraftVersions = property('publish.minecraft_versions').toString()
+
+    file = modstitch.finalJarTask.flatMap { it.archiveFile }
+    displayName = "${cfg.modName} ${activeVersionString}"
+    changelog = providers.environmentVariable('CHANGELOG').filter { !it.isBlank() }.orElse(displayName)
+    type = cfg.modVersion.contains('alpha') ? ALPHA : cfg.modVersion.contains('beta') ? BETA : STABLE
+    modLoaders.add(activeLoader)
+    dryRun = providers.environmentVariable('DRY_RUN').map { it != 'false' }.orElse(true)
+
+    modrinth {
+        projectId = property('publish.modrinth').toString()
+        accessToken = providers.environmentVariable('MODRINTH_PUBLISH').filter { !it.isBlank() }
+        minecraftVersionList(minecraftVersions)
+        environment = CLIENT_ONLY
+        if (activeLoader == 'fabric') {
+            requires('fabric-api')
+        }
+    }
+    curseforge {
+        projectId = property('publish.curseforge').toString()
+        accessToken = providers.environmentVariable('CURSEFORGE_PUBLISH').filter { !it.isBlank() }
+        displayName = modstitch.finalJarTask.flatMap { it.archiveFileName }.map { it - '.jar' }
+        type = STABLE
+        minecraftVersionList(minecraftVersions)
+        client = true
+        if (activeLoader == 'fabric') {
+            requires('fabric-api')
         }
     }
 }

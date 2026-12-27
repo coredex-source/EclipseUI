@@ -3,10 +3,13 @@ package dev.eclipseui.example;
 import dev.eclipseui.EclipseUI;
 import dev.eclipseui.api.Theme;
 import dev.eclipseui.example.ExampleConfig.*;
+import dev.eclipseui.util.Dim2i;
+import dev.eclipseui.util.GuiGraphicsCompat;
 import dev.eclipseui.util.MinecraftScreenCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 /**
  * Factory class for creating example config screens demonstrating all themes.
@@ -281,6 +284,13 @@ public class ExampleConfigScreens {
                     .defaultValue(HudPosition.TOP_LEFT)
                 )
 
+                .button(b -> b
+                    .name(Component.literal("HUD Layout"))
+                    .description(Component.literal("Drag the HUD elements to where you want them"))
+                    .text(Component.literal("Edit"))
+                    .opensScreen(ExampleConfigScreens::createHudEditor)
+                )
+
                 .textInput(t -> t
                     .name(Component.literal("Custom Title"))
                     .description(Component.literal("Custom text to display in the title bar"))
@@ -488,6 +498,46 @@ public class ExampleConfigScreens {
                     .binding(() -> config.showTutorials, v -> config.showTutorials = v)
                     .defaultValue(true)
                 )
+            )
+
+            .build();
+    }
+
+    /**
+     * Creates a HUD editor with an element that is placed freely and one that follows the vanilla HUD.
+     * A real mod would draw both in game with {@code HudPlacement.render}.
+     */
+    public static Screen createHudEditor(Screen parent) {
+        ExampleConfig config = ExampleConfig.get();
+        Identifier armorSprite = Identifier.withDefaultNamespace("hud/armor_full");
+        Component coordinates = Component.literal("XYZ: 128 / 64 / -512");
+
+        return EclipseUI.hudEditor()
+            .parent(parent)
+            .theme(config.theme)
+            .onSave(config::save)
+
+            .element(e -> e
+                .name(Component.literal("Coordinates"))
+                .size(() -> Minecraft.getInstance().font.width(coordinates), () -> 8)
+                .preview(graphics -> graphics.text(Minecraft.getInstance().font, coordinates, 0, 0, 0xFFFFFFFF))
+                .binding(() -> config.coordinatesHud, v -> config.coordinatesHud = v)
+                .defaultValue(ExampleConfig.DEFAULT_COORDINATES_HUD)
+                .scaleRange(0.5f, 3f, 0.25f)
+            )
+
+            .element(e -> e
+                .name(Component.literal("Armor Bar"))
+                .size(81, 9)
+                .preview(graphics -> {
+                    for (int i = 0; i < 10; i++) {
+                        GuiGraphicsCompat.blitSprite(graphics, armorSprite, i * 8, 0, 9, 9);
+                    }
+                })
+                .binding(() -> config.armorHud, v -> config.armorHud = v)
+                // Above the hearts, where the vanilla armor bar is
+                .autoPosition((screenWidth, screenHeight, width, height) ->
+                    Dim2i.ofPosition(screenWidth / 2 - 91, screenHeight - 40 - height))
             )
 
             .build();

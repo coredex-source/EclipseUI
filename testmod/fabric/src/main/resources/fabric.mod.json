@@ -24,7 +24,7 @@
     "fabricloader": ">=${fabric_loader_version}",
     "minecraft": ">=${minecraft_version}",
     "java": ">=21",
-    "eclipseui": "*"
+    "eclipseui": ">=1.1.0"
   },
   "recommends": {
     "modmenu": "*"

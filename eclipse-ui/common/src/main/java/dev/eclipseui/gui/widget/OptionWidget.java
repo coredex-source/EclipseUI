@@ -8,6 +8,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
 /**
  * Base class for option widgets (config entries).
  * Displays a label on the left and the control on the right.
@@ -17,8 +21,8 @@ public abstract class OptionWidget extends AbstractWidget {
     protected Component name;
     protected @Nullable Component description;
     protected @Nullable Screen hostScreen;
-    protected boolean modified = false;
     protected boolean requiresRestart = false;
+    private @Nullable SavedValue<?> savedValue;
     
     // Layout constants
     protected static final int LABEL_WIDTH_RATIO = 50; // percentage
@@ -46,12 +50,39 @@ public abstract class OptionWidget extends AbstractWidget {
         return this.hostScreen;
     }
     
-    public void setModified(boolean modified) {
-        this.modified = modified;
+    /**
+     * Remember the saved value, to detect changes and to be able to undo them.
+     *
+     * @param current gets the value to compare with the saved one
+     * @param restore writes a value back exactly as it was
+     */
+    protected <T> void trackValue(T saved, Supplier<T> current, Consumer<T> restore) {
+        this.savedValue = new SavedValue<>(saved, current, restore);
     }
     
+    /**
+     * Check if the value is different from the saved one.
+     */
     public boolean isModified() {
-        return this.modified;
+        return this.savedValue != null && this.savedValue.isModified();
+    }
+    
+    /**
+     * Call this after the current value was saved.
+     */
+    public void markSaved() {
+        if (this.savedValue != null) {
+            this.savedValue = this.savedValue.withCurrentValue();
+        }
+    }
+    
+    /**
+     * Go back to the saved value.
+     */
+    public void discardChanges() {
+        if (this.savedValue != null && this.savedValue.isModified()) {
+            this.savedValue.discard();
+        }
     }
     
     public void setRequiresRestart(boolean requiresRestart) {
@@ -98,7 +129,7 @@ public abstract class OptionWidget extends AbstractWidget {
         renderControl(graphics, mouseX, mouseY, delta);
         
         // Draw modified indicator
-        if (this.modified) {
+        if (isModified()) {
             var font = Minecraft.getInstance().font;
             graphics.text(font, "*", dim.x() + 2, dim.getCenterY() - 4, 
                 theme.useVanillaWidgets() ? 0xFFFFFF00 : this.theme.accentPrimary(), theme.useVanillaWidgets());
@@ -128,7 +159,7 @@ public abstract class OptionWidget extends AbstractWidget {
         int textY = labelDim.getCenterY() - (font.lineHeight / 2);
         
         // Add padding for modified indicator
-        int textX = labelDim.x() + (this.modified ? 12 : 4);
+        int textX = labelDim.x() + (isModified() ? 12 : 4);
         
         graphics.text(font, this.name, textX, textY, textColor, theme.useVanillaWidgets());
     }
@@ -166,4 +197,19 @@ public abstract class OptionWidget extends AbstractWidget {
      * Reset the value to default.
      */
     public abstract void resetToDefault();
+    
+    private record SavedValue<T>(T value, Supplier<T> current, Consumer<T> restore) {
+        
+        private boolean isModified() {
+            return !Objects.equals(this.value, this.current.get());
+        }
+        
+        private void discard() {
+            this.restore.accept(this.value);
+        }
+        
+        private SavedValue<T> withCurrentValue() {
+            return new SavedValue<>(this.current.get(), this.current, this.restore);
+        }
+    }
 }

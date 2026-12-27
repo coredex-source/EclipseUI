@@ -6,7 +6,8 @@ A lightweight, themeable config screen library for Minecraft mods.
 
 - **Fabric** support
 - **Two themes**: Faithful (vanilla style) & Modern (flat design)
-- **Rich widgets**: toggles, sliders, dropdowns, color pickers, text fields
+- **Rich widgets**: toggles, sliders, dropdowns, color pickers, text fields, buttons
+- **HUD editor**: let players place your HUD elements by dragging them
 - **ModMenu** integration out of the box
 
 ## Installation

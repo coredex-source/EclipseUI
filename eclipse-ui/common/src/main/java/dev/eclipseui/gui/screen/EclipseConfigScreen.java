@@ -52,6 +52,7 @@ public class EclipseConfigScreen extends ScreenCompat {
     private static final int FOOTER_HEIGHT = 40;
     
     private int currentCategory = 0;
+    private boolean savedByHudEditor = false;
     
     public EclipseConfigScreen(
         Component title,
@@ -171,17 +172,40 @@ public class EclipseConfigScreen extends ScreenCompat {
     }
     
     private void handleSave() {
+        runSaveCallbacks();
+        
+        for (CategoryData category : categories) {
+            category.options().forEach(OptionWidget::markSaved);
+        }
+    }
+    
+    private void runSaveCallbacks() {
         if (configData != null) {
             configData.save();
         }
         if (onSave != null) {
             onSave.run();
         }
-        
-        // Clear modified flags
-        for (OptionWidget option : optionList.getOptions()) {
-            option.setModified(false);
+        this.savedByHudEditor = false;
+    }
+    
+    /**
+     * Called when a HUD editor that was opened from this screen has saved. That usually writes the whole
+     * config, with the changes on this screen that the player may still discard.
+     */
+    void onHudEditorSaved() {
+        this.savedByHudEditor = true;
+    }
+    
+    private boolean hasUnsavedChanges() {
+        for (CategoryData category : categories) {
+            for (OptionWidget option : category.options()) {
+                if (option.isModified()) {
+                    return true;
+                }
+            }
         }
+        return false;
     }
     
     private void handleReset() {
@@ -193,8 +217,8 @@ public class EclipseConfigScreen extends ScreenCompat {
     
     @Override
     public void onClose() {
-        // Check for unsaved changes
-        if (optionList != null && optionList.hasModifiedOptions()) {
+        // Without a save button there is no other way to keep the changes
+        if (showSaveButton && hasUnsavedChanges()) {
             // Show confirmation dialog
             MinecraftScreenCompat.setScreen(this.minecraft, new ConfirmationScreen(
                 this,
@@ -202,10 +226,10 @@ public class EclipseConfigScreen extends ScreenCompat {
                 Component.translatable("eclipseui.confirm.unsaved_changes.message"),
                 confirmed -> {
                     if (confirmed) {
-                        if (onClose != null) {
-                            onClose.run();
+                        for (CategoryData category : categories) {
+                            category.options().forEach(OptionWidget::discardChanges);
                         }
-                        MinecraftScreenCompat.setScreen(this.minecraft, parent);
+                        close();
                     } else {
                         MinecraftScreenCompat.setScreen(this.minecraft, this);
                     }
@@ -214,6 +238,14 @@ public class EclipseConfigScreen extends ScreenCompat {
             return;
         }
         
+        close();
+    }
+    
+    private void close() {
+        if (this.savedByHudEditor) {
+            // Replace what the HUD editor wrote with the final values
+            runSaveCallbacks();
+        }
         if (onClose != null) {
             onClose.run();
         }

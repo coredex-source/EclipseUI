@@ -149,10 +149,10 @@ public class CategoryListWidget extends AbstractWidget {
     @Override
     protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.focused) {
-            if (keyCode == 265) { // Up
+            if (keyCode == InputConstants.KEY_UP) {
                 setSelectedIndex(Math.max(0, selectedIndex - 1));
                 return true;
-            } else if (keyCode == 264) { // Down
+            } else if (keyCode == InputConstants.KEY_DOWN) {
                 setSelectedIndex(Math.min(categories.size() - 1, selectedIndex + 1));
                 return true;
             }

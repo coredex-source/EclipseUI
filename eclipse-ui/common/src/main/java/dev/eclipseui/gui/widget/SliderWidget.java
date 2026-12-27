@@ -44,19 +44,16 @@ public class SliderWidget extends OptionWidget {
     public SliderWidget bindingDouble(Supplier<Double> getter, Consumer<Double> setter) {
         this.getter = getter;
         this.setter = setter;
+        trackValue(getter.get(), getter, this::applyValue);
         return this;
     }
     
     public SliderWidget bindingInt(Supplier<Integer> getter, Consumer<Integer> setter) {
-        this.getter = () -> getter.get().doubleValue();
-        this.setter = value -> setter.accept(value.intValue());
-        return this;
+        return bindingDouble(() -> getter.get().doubleValue(), value -> setter.accept(value.intValue()));
     }
     
     public SliderWidget bindingFloat(Supplier<Float> getter, Consumer<Float> setter) {
-        this.getter = () -> getter.get().doubleValue();
-        this.setter = value -> setter.accept(value.floatValue());
-        return this;
+        return bindingDouble(() -> getter.get().doubleValue(), value -> setter.accept(value.floatValue()));
     }
     
     public SliderWidget range(double min, double max, double step) {
@@ -117,17 +114,16 @@ public class SliderWidget extends OptionWidget {
     
     public void setValue(double value) {
         if (this.setter != null) {
-            double oldValue = getValue();
-            double newValue = snapToStep(Math.clamp(value, min, max));
-            this.setter.accept(newValue);
-            
-            if (oldValue != newValue) {
-                this.modified = true;
-                
-                if (this.onChange != null) {
-                    this.onChange.accept(newValue);
-                }
-            }
+            applyValue(snapToStep(Math.clamp(value, min, max)));
+        }
+    }
+    
+    private void applyValue(double value) {
+        double oldValue = getValue();
+        this.setter.accept(value);
+        
+        if (oldValue != value && this.onChange != null) {
+            this.onChange.accept(value);
         }
     }
     
@@ -310,10 +306,10 @@ public class SliderWidget extends OptionWidget {
     protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.focused && this.enabled) {
             // Left/Right arrow keys to adjust
-            if (keyCode == 263) { // Left
+            if (keyCode == InputConstants.KEY_LEFT) {
                 setValue(getValue() - step);
                 return true;
-            } else if (keyCode == 262) { // Right
+            } else if (keyCode == InputConstants.KEY_RIGHT) {
                 setValue(getValue() + step);
                 return true;
             }
@@ -324,7 +320,6 @@ public class SliderWidget extends OptionWidget {
     @Override
     public void resetToDefault() {
         setValue(this.defaultValue);
-        this.modified = false;
     }
     
     @Override

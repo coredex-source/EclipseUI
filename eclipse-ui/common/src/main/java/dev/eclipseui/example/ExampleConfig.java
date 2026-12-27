@@ -1,6 +1,8 @@
 package dev.eclipseui.example;
 
 import dev.eclipseui.api.Theme;
+import dev.eclipseui.api.hud.HudAnchor;
+import dev.eclipseui.api.hud.HudPlacement;
 
 /**
  * Example configuration class demonstrating all supported option types.
@@ -8,6 +10,8 @@ import dev.eclipseui.api.Theme;
  * serialize/deserialize this to a JSON file.
  */
 public class ExampleConfig {
+
+    public static final HudPlacement DEFAULT_COORDINATES_HUD = HudPlacement.of(HudAnchor.TOP_LEFT, 4, 4);
 
     // Singleton instance
     private static ExampleConfig INSTANCE = new ExampleConfig();
@@ -57,6 +61,8 @@ public class ExampleConfig {
     public double uiScale = 1.0;
     public String customTitle = "My Mod";
     public HudPosition hudPosition = HudPosition.TOP_LEFT;
+    public HudPlacement coordinatesHud = DEFAULT_COORDINATES_HUD;
+    public HudPlacement armorHud = HudPlacement.auto();
 
     // ========================================
     // Gameplay Settings

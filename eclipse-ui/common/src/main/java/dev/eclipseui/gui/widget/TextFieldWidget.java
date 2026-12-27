@@ -48,6 +48,7 @@ public class TextFieldWidget extends OptionWidget {
         this.setter = setter;
         this.currentText = getter.get();
         this.cursorPosition = currentText.length();
+        markSaved();
         return this;
     }
     
@@ -99,11 +100,27 @@ public class TextFieldWidget extends OptionWidget {
             this.setter.accept(value);
         }
         
-        if (!oldValue.equals(value)) {
-            this.modified = true;
-            
-            if (this.onChange != null && this.isValid) {
-                this.onChange.accept(value);
+        if (!oldValue.equals(value) && this.onChange != null && this.isValid) {
+            this.onChange.accept(value);
+        }
+    }
+    
+    @Override
+    public void markSaved() {
+        // Text that is not valid is a change too, but it was not written and can't be saved
+        trackValue(getValue(), () -> this.currentText, this::restoreText);
+    }
+    
+    private void restoreText(String text) {
+        boolean changed = !text.equals(getValue());
+        this.currentText = text;
+        this.cursorPosition = text.length();
+        validateText();
+        
+        if (changed) {
+            this.setter.accept(text);
+            if (this.onChange != null) {
+                this.onChange.accept(text);
             }
         }
     }
@@ -238,10 +255,10 @@ public class TextFieldWidget extends OptionWidget {
             return false;
         }
         
-        boolean ctrl = (modifiers & 2) != 0; // GLFW_MOD_CONTROL
+        boolean ctrl = (modifiers & InputConstants.MOD_CONTROL) != 0;
         
         switch (keyCode) {
-            case 259: // Backspace
+            case InputConstants.KEY_BACKSPACE:
                 if (cursorPosition > 0) {
                     currentText = currentText.substring(0, cursorPosition - 1) + currentText.substring(cursorPosition);
                     cursorPosition--;
@@ -249,38 +266,38 @@ public class TextFieldWidget extends OptionWidget {
                 }
                 return true;
                 
-            case 261: // Delete
+            case InputConstants.KEY_DELETE:
                 if (cursorPosition < currentText.length()) {
                     currentText = currentText.substring(0, cursorPosition) + currentText.substring(cursorPosition + 1);
                     setValue(currentText);
                 }
                 return true;
                 
-            case 263: // Left arrow
+            case InputConstants.KEY_LEFT:
                 if (cursorPosition > 0) {
                     cursorPosition--;
                     cursorBlinkTicks = 0;
                 }
                 return true;
                 
-            case 262: // Right arrow
+            case InputConstants.KEY_RIGHT:
                 if (cursorPosition < currentText.length()) {
                     cursorPosition++;
                     cursorBlinkTicks = 0;
                 }
                 return true;
                 
-            case 268: // Home
+            case InputConstants.KEY_HOME:
                 cursorPosition = 0;
                 cursorBlinkTicks = 0;
                 return true;
                 
-            case 269: // End
+            case InputConstants.KEY_END:
                 cursorPosition = currentText.length();
                 cursorBlinkTicks = 0;
                 return true;
                 
-            case 86: // V (paste)
+            case InputConstants.KEY_V: // Paste
                 if (ctrl) {
                     String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
                     insertText(clipboard);
@@ -288,14 +305,14 @@ public class TextFieldWidget extends OptionWidget {
                 }
                 break;
                 
-            case 67: // C (copy)
+            case InputConstants.KEY_C: // Copy
                 if (ctrl) {
                     Minecraft.getInstance().keyboardHandler.setClipboard(currentText);
                     return true;
                 }
                 break;
                 
-            case 65: // A (select all)
+            case InputConstants.KEY_A: // Select all
                 if (ctrl) {
                     cursorPosition = currentText.length();
                     selectionStart = 0;
@@ -347,7 +364,6 @@ public class TextFieldWidget extends OptionWidget {
         setValue(this.defaultValue);
         this.currentText = this.defaultValue;
         this.cursorPosition = currentText.length();
-        this.modified = false;
     }
     
     @Override

@@ -10,7 +10,7 @@ displayName = "${mod_name}"
 description = '''${mod_description}'''
 authors = "${mod_author}"
 displayURL = "https://github.com/coredex-source/EclipseUI"
-logoFile = "assets/eclipseui/icon.png"
+${neoforge_icon_property} = "assets/eclipseui/icon.png"
 displayTest = "IGNORE_ALL_VERSION"
 
 [[dependencies.${mod_id}]]

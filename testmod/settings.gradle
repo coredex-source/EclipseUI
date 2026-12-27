@@ -1,9 +1,16 @@
 pluginManagement {
+    def props = new Properties()
+    file('../gradle.properties').withInputStream { props.load(it) }
+
     repositories {
         gradlePluginPortal()
         maven {
             url = 'https://maven.fabricmc.net/'
         }
+    }
+
+    plugins {
+        id 'net.fabricmc.fabric-loom' version props.getProperty('fabric_loom_version')
     }
 }
 
@@ -14,3 +21,6 @@ plugins {
 rootProject.name = 'EclipseUI-TestMod'
 
 include 'fabric'
+
+// Always test against the EclipseUI sources in this repository
+includeBuild '..'

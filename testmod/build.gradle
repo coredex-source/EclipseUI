@@ -6,9 +6,20 @@ plugins {
     id 'java'
 }
 
-def javaVersion = property('java_version').toString().toInteger()
+// Use the same versions as the EclipseUI target, which overrides the shared properties
+def eclipseUi = new Properties()
+def targetProperties = file("../versions/${property('game')}-fabric/gradle.properties")
+if (!targetProperties.exists()) {
+    throw new GradleException("Unknown game version '${property('game')}', there is no ${targetProperties.parentFile.name} target")
+}
+[file('../gradle.properties'), targetProperties].each { propertiesFile ->
+    propertiesFile.withInputStream { eclipseUi.load(it) }
+}
+
+def javaVersion = eclipseUi.getProperty('java_version').toInteger()
 
 subprojects {
+    ext.eclipseUi = eclipseUi
     pluginManager.apply 'java'
 
     extensions.configure(JavaPluginExtension) { JavaPluginExtension javaExtension ->

@@ -7,6 +7,21 @@
   "eclipseui.confirm.no": "Cancel",
   "eclipseui.button.save": "Save",
   "eclipseui.button.reset": "Reset",
+  "eclipseui.button.reset_all": "Reset All",
   "eclipseui.button.done": "Done",
-  "eclipseui.colorpicker.title": "Color Picker"
+  "eclipseui.button.cancel": "Cancel",
+  "eclipseui.button.open": "Open",
+  "eclipseui.colorpicker.title": "Color Picker",
+  "eclipseui.hud.title": "HUD Editor",
+  "eclipseui.hud.hint": "Drag to move, scroll to resize. Hold Shift to turn off snapping, use the arrow keys for small steps.",
+  "eclipseui.hud.anchor.auto": "Automatic",
+  "eclipseui.hud.anchor.top_left": "Top left",
+  "eclipseui.hud.anchor.top_center": "Top center",
+  "eclipseui.hud.anchor.top_right": "Top right",
+  "eclipseui.hud.anchor.middle_left": "Middle left",
+  "eclipseui.hud.anchor.center": "Center",
+  "eclipseui.hud.anchor.middle_right": "Middle right",
+  "eclipseui.hud.anchor.bottom_left": "Bottom left",
+  "eclipseui.hud.anchor.bottom_center": "Bottom center",
+  "eclipseui.hud.anchor.bottom_right": "Bottom right"
 }

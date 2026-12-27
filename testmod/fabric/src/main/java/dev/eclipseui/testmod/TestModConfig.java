@@ -1,11 +1,23 @@
 package dev.eclipseui.testmod;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import dev.eclipseui.api.Theme;
+import dev.eclipseui.api.hud.HudPlacement;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Example configuration class demonstrating all supported option types.
  */
 public class TestModConfig {
+    
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("eclipseui_testmod.json");
     
     private static TestModConfig INSTANCE = new TestModConfig();
     
@@ -42,6 +54,11 @@ public class TestModConfig {
     public double uiScale = 1.0;
     public String customTitle = "TestMod";
     public HudPosition hudPosition = HudPosition.TOP_LEFT;
+    
+    // HUD Layout
+    public HudPlacement coordinatesHud = TestHud.DEFAULT_COORDINATES;
+    public HudPlacement armorHud = HudPlacement.auto();
+    public HudPlacement durabilityHud = TestHud.DEFAULT_DURABILITY;
     
     // Gameplay Settings
     public GameDifficulty difficulty = GameDifficulty.NORMAL;
@@ -82,15 +99,26 @@ public class TestModConfig {
     }
     
     public void save() {
-        System.out.println("[TestModConfig] Config saved!");
+        try {
+            Files.writeString(FILE, GSON.toJson(this));
+            System.out.println("[TestModConfig] Config saved!");
+        } catch (IOException e) {
+            System.err.println("[TestModConfig] Could not save " + FILE + ": " + e);
+        }
     }
     
-    public void load() {
-        System.out.println("[TestModConfig] Config loaded!");
-    }
-    
-    public void resetToDefaults() {
-        INSTANCE = new TestModConfig();
-        System.out.println("[TestModConfig] Config reset to defaults!");
+    public static void load() {
+        if (!Files.exists(FILE)) {
+            return;
+        }
+        try {
+            TestModConfig loaded = GSON.fromJson(Files.readString(FILE), TestModConfig.class);
+            if (loaded != null) {
+                INSTANCE = loaded;
+            }
+            System.out.println("[TestModConfig] Config loaded!");
+        } catch (IOException | JsonParseException e) {
+            System.err.println("[TestModConfig] Could not load " + FILE + ": " + e);
+        }
     }
 }
