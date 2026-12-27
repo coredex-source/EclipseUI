@@ -32,6 +32,7 @@ pluginManagement {
     plugins {
         id 'dev.kikugie.stonecutter' version props.getProperty('stonecutter_version')
         id 'dev.isxander.modstitch.base' version props.getProperty('modstitch_version')
+        id 'net.neoforged.moddev' version props.getProperty('moddevgradle_version')
         id 'net.fabricmc.fabric-loom' version props.getProperty('fabric_loom_version')
     }
 }
@@ -51,6 +52,7 @@ stonecutter {
         vers '26.3-fabric', '26.3'
         vers '26.3-neoforge', '26.3'
         vers '26.4-fabric', '26.4'
+        vers '26.4-neoforge', '26.4'
         vcsVersion = '26.2-fabric'
     }
 }
