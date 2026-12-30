@@ -391,8 +391,8 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
         int buttonWidth = controlDim.width() - 4;
         
         E[] values = enumClass.getEnumConstants();
-        int dropdownY = buttonY + buttonHeight;
         int dropdownHeight = values.length * itemHeight;
+        int dropdownY = shouldFlipUpward() ? (buttonY - dropdownHeight) : (buttonY + buttonHeight);
         
         // Check if click is in the dropdown menu area
         if (mouseX >= buttonX && mouseX < buttonX + buttonWidth
