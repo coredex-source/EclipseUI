@@ -33,6 +33,7 @@ pluginManagement {
         id 'dev.kikugie.stonecutter' version props.getProperty('stonecutter_version')
         id 'dev.isxander.modstitch.base' version props.getProperty('modstitch_version')
         id 'net.fabricmc.fabric-loom-remap' version props.getProperty('fabric_loom_version')
+        id 'me.modmuss50.mod-publish-plugin' version props.getProperty('mod_publish_version')
     }
 }
 

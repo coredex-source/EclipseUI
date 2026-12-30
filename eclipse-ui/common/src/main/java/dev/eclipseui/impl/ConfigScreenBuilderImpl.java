@@ -6,6 +6,8 @@ import dev.eclipseui.gui.screen.EclipseConfigScreen;
 import dev.eclipseui.gui.theme.ThemeRegistry;
 import dev.eclipseui.gui.widget.*;
 import dev.eclipseui.util.Dim2i;
+import dev.eclipseui.util.MinecraftScreenCompat;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -212,6 +214,14 @@ public class ConfigScreenBuilderImpl implements ConfigScreenBuilder {
         @Override
         public CategoryBuilder colorPicker(Consumer<ColorPickerBuilder> builder) {
             ColorPickerBuilderImpl impl = new ColorPickerBuilderImpl();
+            builder.accept(impl);
+            options.add(impl);
+            return this;
+        }
+        
+        @Override
+        public CategoryBuilder button(Consumer<ButtonBuilder> builder) {
+            ButtonBuilderImpl impl = new ButtonBuilderImpl();
             builder.accept(impl);
             options.add(impl);
             return this;
@@ -569,6 +579,40 @@ public class ConfigScreenBuilderImpl implements ConfigScreenBuilder {
             if (onChange != null) widget.onChange(onChange);
             widget.setDescription(description);
             widget.setRequiresRestart(requiresRestart);
+            return widget;
+        }
+    }
+    
+    // Button builder implementation
+    static class ButtonBuilderImpl implements ButtonBuilder, OptionBuilderData {
+        private Component name = Component.empty();
+        private @Nullable Component description;
+        private Component text = Component.translatable("eclipseui.button.open");
+        private Consumer<Screen> action = screen -> {};
+        
+        @Override
+        public ButtonBuilder name(Component name) { this.name = name; return this; }
+        @Override
+        public ButtonBuilder name(String key) { this.name = Component.translatable(key); return this; }
+        @Override
+        public ButtonBuilder description(Component desc) { this.description = desc; return this; }
+        @Override
+        public ButtonBuilder description(String key) { this.description = Component.translatable(key); return this; }
+        @Override
+        public ButtonBuilder text(Component text) { this.text = text; return this; }
+        @Override
+        public ButtonBuilder text(String key) { this.text = Component.translatable(key); return this; }
+        @Override
+        public ButtonBuilder onClick(Consumer<Screen> action) { this.action = action; return this; }
+        @Override
+        public ButtonBuilder opensScreen(Function<Screen, Screen> screen) {
+            return onClick(parent -> MinecraftScreenCompat.setScreen(Minecraft.getInstance(), screen.apply(parent)));
+        }
+        
+        @Override
+        public OptionWidget build(Dim2i dim, ThemeData theme) {
+            ButtonOptionWidget widget = new ButtonOptionWidget(dim, theme, name, text, action);
+            widget.setDescription(description);
             return widget;
         }
     }

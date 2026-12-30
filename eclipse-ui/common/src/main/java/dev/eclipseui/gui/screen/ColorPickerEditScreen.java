@@ -388,15 +388,15 @@ public class ColorPickerEditScreen extends Screen {
             }
         }
 
-        if (keyCode == 256) {
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             cancelAndClose();
             return true;
         }
-        if (keyCode == 257 || keyCode == 335) {
+        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
             applyAndClose();
             return true;
         }
-        if (keyCode == 258) {
+        if (keyCode == InputConstants.KEY_TAB) {
             if (!showHexInput) {
                 focusedInput = FocusedInput.ARGB;
                 cursorPosition = argbInput.length();
@@ -444,11 +444,11 @@ public class ColorPickerEditScreen extends Screen {
     private boolean handleInputKey(int keyCode) {
         String text = focusedInput == FocusedInput.ARGB ? argbInput : hexInput;
 
-        if (keyCode == 257 || keyCode == 335) {
+        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
             applyFocusedInput();
             return true;
         }
-        if (keyCode == 259) {
+        if (keyCode == InputConstants.KEY_BACKSPACE) {
             if (cursorPosition > 0 && !text.isEmpty()) {
                 text = text.substring(0, cursorPosition - 1) + text.substring(cursorPosition);
                 cursorPosition--;
@@ -456,20 +456,20 @@ public class ColorPickerEditScreen extends Screen {
             }
             return true;
         }
-        if (keyCode == 261) {
+        if (keyCode == InputConstants.KEY_DELETE) {
             if (cursorPosition < text.length()) {
                 text = text.substring(0, cursorPosition) + text.substring(cursorPosition + 1);
                 setFocusedText(text);
             }
             return true;
         }
-        if (keyCode == 263) {
+        if (keyCode == InputConstants.KEY_LEFT) {
             if (cursorPosition > 0) {
                 cursorPosition--;
             }
             return true;
         }
-        if (keyCode == 262) {
+        if (keyCode == InputConstants.KEY_RIGHT) {
             if (cursorPosition < text.length()) {
                 cursorPosition++;
             }

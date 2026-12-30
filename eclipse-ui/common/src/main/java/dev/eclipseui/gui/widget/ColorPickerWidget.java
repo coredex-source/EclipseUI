@@ -38,6 +38,7 @@ public class ColorPickerWidget extends OptionWidget {
     public ColorPickerWidget binding(Supplier<Integer> getter, Consumer<Integer> setter) {
         this.getter = getter;
         this.setter = setter;
+        trackValue(getter.get(), getter, this::applyValue);
         return this;
     }
     
@@ -77,19 +78,16 @@ public class ColorPickerWidget extends OptionWidget {
     
     public void setValue(int value) {
         if (this.setter != null) {
-            int oldValue = getValue();
-            if (!allowAlpha) {
-                value = (value & 0x00FFFFFF) | 0xFF000000;
-            }
-            this.setter.accept(value);
-            
-            if (oldValue != value) {
-                this.modified = true;
-                
-                if (this.onChange != null) {
-                    this.onChange.accept(value);
-                }
-            }
+            applyValue(allowAlpha ? value : (value & 0x00FFFFFF) | 0xFF000000);
+        }
+    }
+    
+    private void applyValue(int value) {
+        int oldValue = getValue();
+        this.setter.accept(value);
+        
+        if (oldValue != value && this.onChange != null) {
+            this.onChange.accept(value);
         }
     }
 
@@ -180,7 +178,7 @@ public class ColorPickerWidget extends OptionWidget {
     @Override
     protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.focused && this.enabled) {
-            if (keyCode == 32 || keyCode == 257) { // Space or Enter
+            if (keyCode == InputConstants.KEY_SPACE || keyCode == InputConstants.KEY_RETURN) {
                 openPickerScreen();
                 return true;
             }
@@ -206,7 +204,6 @@ public class ColorPickerWidget extends OptionWidget {
     @Override
     public void resetToDefault() {
         setValue(this.defaultValue);
-        this.modified = false;
     }
     
     @Override

@@ -56,8 +56,8 @@ public class ConfirmationScreen extends Screen {
     }
     
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(graphics, mouseX, mouseY, delta);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        super.renderBackground(graphics, mouseX, mouseY, delta);
 
         // Dim background
         graphics.fill(0, 0, this.width, this.height, 0xC0101010);
@@ -84,9 +84,6 @@ public class ConfirmationScreen extends Screen {
         int messageY = titleY + font.lineHeight + 8;
         int messageX = dialogX + (DIALOG_WIDTH - font.width(this.message)) / 2;
         graphics.drawString(font, this.message, messageX, messageY, 0xFFAAAAAA, false);
-        
-        // Render buttons
-        super.render(graphics, mouseX, mouseY, delta);
     }
     
     @Override

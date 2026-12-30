@@ -7,6 +7,7 @@ This guide covers EclipseUI for Minecraft 1.21.1 on Fabric and NeoForge. Both re
 - [Basic Usage](#basic-usage)
 - [Advanced Examples](#advanced-examples)
 - [Available Widgets](#available-widgets)
+- [HUD Editor](#hud-editor)
 
 ## Adding the Dependency
 
@@ -374,6 +375,16 @@ Color selection widget (ARGB format)
 )
 ```
 
+### Button
+Runs an action or opens another screen
+```java
+.button(b -> b
+    .name(Component.literal("HUD Layout"))
+    .text(Component.literal("Edit"))
+    .opensScreen(parent -> createHudEditor(parent)) // or .onClick(screen -> ...)
+)
+```
+
 ### Separator
 Visual divider between options
 ```java
@@ -386,6 +397,67 @@ Section header or text label
 .label(Component.literal("§lSection Title"))
 .label(Component.literal("§7Muted description text"))
 ```
+
+## HUD Editor
+
+A screen where players drag your HUD elements to where they want them. Elements snap to the screen and to each other, and can be resized by scrolling.
+
+Store a `HudPlacement` for each element in your config. It holds an anchor, an offset and a scale, so elements stay in place when the window or GUI scale changes. Gson can read and write it as is.
+
+```java
+public HudPlacement clock = HudPlacement.of(HudAnchor.TOP_RIGHT, -4, 4);
+```
+
+Create the editor, for example from a [button](#button) in your config screen:
+
+```java
+public static Screen createHudEditor(Screen parent) {
+    return EclipseUI.hudEditor()
+        .parent(parent)
+        .onSave(config::save)
+        .element(e -> e
+            .name(Component.literal("Clock"))
+            .size(40, 8)
+            .preview(graphics -> renderClock(graphics, "12:00"))
+            .binding(() -> config.clock, v -> config.clock = v)
+            .defaultValue(HudPlacement.of(HudAnchor.TOP_RIGHT, -4, 4))
+            .scaleRange(0.5f, 2f, 0.25f) // optional, the size is fixed without it
+        )
+        .build();
+}
+```
+
+Draw the element in game with the same placement. Your renderer always draws at (0, 0), the position and scale are already applied:
+
+```java
+if (!EclipseUI.isHudEditorOpen()) { // the editor draws its own previews
+    config.clock.render(graphics, 40, 8, g -> renderClock(g, currentTime()));
+}
+```
+
+The editor can be opened from the main menu, where there is no player, so use example data for the preview. To show an item, create it with `PreviewItems`. This keeps your code working on newer Minecraft versions, where a plain `new ItemStack(...)` crashes on the main menu:
+
+```java
+ItemStack helmet = PreviewItems.of(Items.DIAMOND_HELMET);
+helmet.set(DataComponents.MAX_DAMAGE, 100); // properties you need have to be set
+helmet.set(DataComponents.DAMAGE, 25);
+graphics.renderFakeItem(helmet, 0, 0);
+graphics.renderItemDecorations(font, helmet, 0, 0);
+```
+
+### Following the vanilla HUD
+
+For an element that belongs to something else on the screen, like a bar above the hearts, use `HudPlacement.auto()` as the default and tell the editor where that is:
+
+```java
+HudAutoPosition aboveHearts = (screenWidth, screenHeight, width, height) ->
+    Dim2i.ofPosition(screenWidth / 2 - 91, screenHeight - 40 - height);
+
+.autoPosition(aboveHearts)                                                 // in the editor
+config.armor.render(graphics, 81, 9, aboveHearts, g -> renderArmor(g));    // in game
+```
+
+The element follows this position until the player drags it away. Dropping it back near the position attaches it again.
 
 ## Themes
 
@@ -423,7 +495,7 @@ The standalone test mods consume these local JARs. After building the library, r
 1. **Keep categories focused** - Group related settings together
 2. **Add descriptions** - Help users understand what each option does
 3. **Use appropriate ranges** - For sliders, choose sensible min/max values
-4. **Save on close** - Use `.onSave()` to persist changes
+4. **Save the config** - Use `.onSave()` to write it to a file. Options change their value right away, and get the last saved value back if the player discards the changes
 5. **Default values** - Always provide sensible defaults
 6. **Use separators and labels** - Organize options visually
 

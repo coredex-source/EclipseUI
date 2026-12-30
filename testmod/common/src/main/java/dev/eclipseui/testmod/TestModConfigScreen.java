@@ -32,7 +32,7 @@ public class TestModConfigScreen {
             .parent(parent)
             .theme(config.theme)
             .onSave(config::save)
-            .onReset(config::resetToDefaults)
+            .onReset(() -> System.out.println("[TestModConfig] Options reset, not saved yet"))
             
             // Appearance Category
             .category(cat -> cat
@@ -102,6 +102,13 @@ public class TestModConfigScreen {
                     .enumClass(HudPosition.class)
                     .binding(() -> config.hudPosition, v -> config.hudPosition = v)
                     .defaultValue(HudPosition.TOP_LEFT)
+                )
+                
+                .button(b -> b
+                    .name(Component.literal("HUD Layout"))
+                    .description(Component.literal("Drag the HUD elements to where you want them"))
+                    .text(Component.literal("Edit"))
+                    .opensScreen(TestHud::createEditor)
                 )
                 
                 .textInput(t -> t

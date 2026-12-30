@@ -46,8 +46,10 @@ public class EclipseConfigScreen extends Screen {
     private static final int PADDING = 8;
     private static final int HEADER_HEIGHT = 30;
     private static final int FOOTER_HEIGHT = 40;
+    private static final int OVERLAY_DEPTH = 400;
     
     private int currentCategory = 0;
+    private boolean savedByHudEditor = false;
     
     public EclipseConfigScreen(
         Component title,
@@ -167,17 +169,40 @@ public class EclipseConfigScreen extends Screen {
     }
     
     private void handleSave() {
+        runSaveCallbacks();
+        
+        for (CategoryData category : categories) {
+            category.options().forEach(OptionWidget::markSaved);
+        }
+    }
+    
+    private void runSaveCallbacks() {
         if (configData != null) {
             configData.save();
         }
         if (onSave != null) {
             onSave.run();
         }
-        
-        // Clear modified flags
-        for (OptionWidget option : optionList.getOptions()) {
-            option.setModified(false);
+        this.savedByHudEditor = false;
+    }
+    
+    /**
+     * Called when a HUD editor that was opened from this screen has saved. That usually writes the whole
+     * config, with the changes on this screen that the player may still discard.
+     */
+    void onHudEditorSaved() {
+        this.savedByHudEditor = true;
+    }
+    
+    private boolean hasUnsavedChanges() {
+        for (CategoryData category : categories) {
+            for (OptionWidget option : category.options()) {
+                if (option.isModified()) {
+                    return true;
+                }
+            }
         }
+        return false;
     }
     
     private void handleReset() {
@@ -189,8 +214,8 @@ public class EclipseConfigScreen extends Screen {
     
     @Override
     public void onClose() {
-        // Check for unsaved changes
-        if (optionList != null && optionList.hasModifiedOptions()) {
+        // Without a save button there is no other way to keep the changes
+        if (showSaveButton && hasUnsavedChanges()) {
             // Show confirmation dialog
             MinecraftScreenCompat.setScreen(this.minecraft, new ConfirmationScreen(
                 this,
@@ -198,10 +223,10 @@ public class EclipseConfigScreen extends Screen {
                 Component.translatable("eclipseui.confirm.unsaved_changes.message"),
                 confirmed -> {
                     if (confirmed) {
-                        if (onClose != null) {
-                            onClose.run();
+                        for (CategoryData category : categories) {
+                            category.options().forEach(OptionWidget::discardChanges);
                         }
-                        MinecraftScreenCompat.setScreen(this.minecraft, parent);
+                        close();
                     } else {
                         MinecraftScreenCompat.setScreen(this.minecraft, this);
                     }
@@ -210,6 +235,14 @@ public class EclipseConfigScreen extends Screen {
             return;
         }
         
+        close();
+    }
+    
+    private void close() {
+        if (this.savedByHudEditor) {
+            // Replace what the HUD editor wrote with the final values
+            runSaveCallbacks();
+        }
         if (onClose != null) {
             onClose.run();
         }
@@ -253,11 +286,16 @@ public class EclipseConfigScreen extends Screen {
         }
         doneButton.render(graphics, mouseX, mouseY, delta);
         
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, OVERLAY_DEPTH);
+        
         // Render overlays
         optionList.renderOverlays(graphics, mouseX, mouseY, delta);
         
         // Render tooltip for hovered option
         renderOptionTooltip(graphics, mouseX, mouseY);
+        
+        graphics.pose().popPose();
     }
     
     private void renderHeader(GuiGraphics graphics) {

@@ -42,6 +42,9 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
     public DropdownWidget<E> binding(Supplier<E> getter, Consumer<E> setter) {
         this.getter = getter;
         this.setter = setter;
+        if (getter != null && setter != null) {
+            trackValue(getter.get(), getter, this::applyValue);
+        }
         return this;
     }
     
@@ -71,16 +74,16 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
     
     public void setValue(E value) {
         if (this.setter != null && value != null) {
-            E oldValue = getValue();
-            this.setter.accept(value);
-            
-            if (oldValue != value) {
-                this.modified = true;
-                
-                if (this.onChange != null) {
-                    this.onChange.accept(value);
-                }
-            }
+            applyValue(value);
+        }
+    }
+    
+    private void applyValue(E value) {
+        E oldValue = getValue();
+        this.setter.accept(value);
+        
+        if (oldValue != value && this.onChange != null) {
+            this.onChange.accept(value);
         }
     }
     
@@ -344,7 +347,7 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
     @Override
     protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.focused && this.enabled) {
-            if (keyCode == 32 || keyCode == 257) { // Space or Enter
+            if (keyCode == InputConstants.KEY_SPACE || keyCode == InputConstants.KEY_RETURN) {
                 if (this.expanded) {
                     if (hoveredIndex >= 0 && enumClass != null) {
                         E[] values = enumClass.getEnumConstants();
@@ -357,13 +360,13 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
                     this.expanded = true;
                 }
                 return true;
-            } else if (keyCode == 263) { // Left
+            } else if (keyCode == InputConstants.KEY_LEFT) {
                 cycleValue(false);
                 return true;
-            } else if (keyCode == 262) { // Right
+            } else if (keyCode == InputConstants.KEY_RIGHT) {
                 cycleValue(true);
                 return true;
-            } else if (keyCode == 256) { // Escape
+            } else if (keyCode == InputConstants.KEY_ESCAPE) {
                 if (this.expanded) {
                     this.expanded = false;
                     return true;
@@ -388,8 +391,8 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
         int buttonWidth = controlDim.width() - 4;
         
         E[] values = enumClass.getEnumConstants();
-        int dropdownY = buttonY + buttonHeight;
         int dropdownHeight = values.length * itemHeight;
+        int dropdownY = shouldFlipUpward() ? (buttonY - dropdownHeight) : (buttonY + buttonHeight);
         
         // Check if click is in the dropdown menu area
         if (mouseX >= buttonX && mouseX < buttonX + buttonWidth
@@ -431,7 +434,6 @@ public class DropdownWidget<E extends Enum<E>> extends OptionWidget {
         if (this.defaultValue != null) {
             setValue(this.defaultValue);
         }
-        this.modified = false;
     }
     
     @Override

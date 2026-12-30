@@ -124,7 +124,7 @@ public class FlatButtonWidget extends AbstractWidget {
     
     @Override
     protected boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
-        if (this.focused && (keyCode == 257 || keyCode == 335)) { // Enter or Numpad Enter
+        if (this.focused && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER)) {
             if (this.onClick != null) {
                 this.onClick.accept(this);
                 return true;

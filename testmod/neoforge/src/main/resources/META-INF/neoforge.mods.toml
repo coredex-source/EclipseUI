@@ -23,5 +23,5 @@ side = "CLIENT"
 [[dependencies.eclipseui_testmod]]
 modId = "eclipseui"
 type = "required"
-versionRange = "[1.0.5,)"
+versionRange = "[1.1.0,)"
 side = "CLIENT"

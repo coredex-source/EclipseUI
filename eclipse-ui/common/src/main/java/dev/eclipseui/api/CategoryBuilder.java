@@ -62,6 +62,11 @@ public interface CategoryBuilder {
     CategoryBuilder colorPicker(Consumer<ColorPickerBuilder> builder);
     
     /**
+     * Add a button that runs an action or opens another screen.
+     */
+    CategoryBuilder button(Consumer<ButtonBuilder> builder);
+    
+    /**
      * Add a visual separator.
      */
     CategoryBuilder separator();

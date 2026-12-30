@@ -46,12 +46,14 @@ public interface ConfigScreenBuilder {
     ConfigScreenBuilder category(Consumer<CategoryBuilder> categoryBuilder);
     
     /**
-     * Set callback for when save button is clicked.
+     * Set callback for writing the config, called when the save button is clicked. If a HUD editor opened
+     * from this screen has saved, it is also called when the screen is closed.
      */
     ConfigScreenBuilder onSave(Runnable callback);
     
     /**
-     * Set callback for when reset button is clicked.
+     * Set callback for when reset button is clicked. The options are already reset, and the player can still
+     * discard that. Changes made by the callback itself are not undone.
      */
     ConfigScreenBuilder onReset(Runnable callback);
     
@@ -61,7 +63,7 @@ public interface ConfigScreenBuilder {
     ConfigScreenBuilder onClose(Runnable callback);
     
     /**
-     * Enable/disable the save button.
+     * Enable/disable the save button. Without it, changes can't be discarded and the screen closes without asking.
      */
     ConfigScreenBuilder saveButton(boolean enabled);
     
